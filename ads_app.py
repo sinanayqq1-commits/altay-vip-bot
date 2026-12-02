@@ -325,9 +325,6 @@ async def admin_callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if not row:
                 await q.message.reply_text("Sipariş bulunamadı.")
                 return
-            if action == "approve" and row["policy_status"] != "clear":
-                await q.message.reply_text("Bu siparişin politika uyarısı var. İnceleme tamamlanmadan onaylanamaz.")
-                return
             status = "approved" if action == "approve" else "rejected"
             c.execute("UPDATE ads_orders SET status=?,updated_at=? WHERE order_id=?", (status, now(), oid))
             c.execute("INSERT INTO ads_order_events(order_id,actor_id,event,created_at) VALUES(?,?,?,?)",
