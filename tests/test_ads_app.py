@@ -12,6 +12,9 @@ import ads_app
 class AdsBotTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        with ads_app.db() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS memberships (user_id INTEGER PRIMARY KEY)")
+            conn.execute("INSERT OR IGNORE INTO memberships(user_id) VALUES(77)")
         ads_app.init_db()
 
     def test_database_tables_created_without_vip_table_deletion(self):
@@ -22,6 +25,7 @@ class AdsBotTests(unittest.TestCase):
         self.assertIn("ads_orders", names)
         self.assertIn("ads_publishers", names)
         self.assertIn("ads_order_events", names)
+        self.assertIn("memberships", names)
 
     def test_policy_flags_betting_and_gambling_terms(self):
         self.assertTrue(ads_app.is_restricted("Yeni bahis kuponu ve oranlar"))
