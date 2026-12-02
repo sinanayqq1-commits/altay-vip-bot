@@ -417,6 +417,43 @@ async def set_fee(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         (fee, spend, now(), oid))
     await update.effective_message.reply_text("Ücretler güncellendi." if cur.rowcount else "Sipariş bulunamadı.")
 
+async def assign_publisher(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+    if len(context.args) != 2:
+        await update.effective_message.reply_text("Kullanım: /reklamyayinci SIPARIS_NO YAYINCI_ID")
+        return
+    try:
+        oid, pid = int(context.args[0]), int(context.args[1])
+    except ValueError:
+        await update.effective_message.reply_text("Sipariş ve yayıncı numaraları sayısal olmalı.")
+        return
+    with db() as c:
+        publisher = c.execute("SELECT publisher_id FROM ads_publishers WHERE publisher_id=? AND active=1", (pid,)).fetchone()
+        if not publisher:
+            await update.effective_message.reply_text("Aktif yayıncı bulunamadı.")
+            return
+        cur = c.execute("UPDATE ads_orders SET publisher_id=?,updated_at=? WHERE order_id=?", (pid, now(), oid))
+    await update.effective_message.reply_text("Yayıncı siparişe atandı." if cur.rowcount else "Sipariş bulunamadı.")
+
+async def set_results(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+    if len(context.args) != 3:
+        await update.effective_message.reply_text("Kullanım: /reklamsonuc SIPARIS_NO GORUNTULENME TIKLAMA")
+        return
+    try:
+        oid, views, clicks = map(int, context.args)
+        if min(views, clicks) < 0:
+            raise ValueError
+    except ValueError:
+        await update.effective_message.reply_text("Tüm değerler sıfır veya daha büyük tam sayı olmalı.")
+        return
+    with db() as c:
+        cur = c.execute("UPDATE ads_orders SET result_views=?,result_clicks=?,updated_at=? WHERE order_id=?",
+                        (views, clicks, now(), oid))
+    await update.effective_message.reply_text("Kampanya sonuçları kaydedildi." if cur.rowcount else "Sipariş bulunamadı.")
+
 async def set_status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         return
@@ -443,6 +480,8 @@ async def post_init(app: Application):
         BotCommand("yayinciekle", "Yayıncı kanal ekle"),
         BotCommand("reklamucret", "Sipariş ücretlerini kaydet"),
         BotCommand("reklamdurum", "Sipariş durumunu değiştir"),
+        BotCommand("reklamyayinci", "Siparişe yayıncı ata"),
+        BotCommand("reklamsonuc", "Görüntülenme ve tıklama kaydet"),
     ])
 
 def main():
@@ -458,6 +497,8 @@ def main():
     app.add_handler(CommandHandler("yayinciekle", add_publisher))
     app.add_handler(CommandHandler("reklamucret", set_fee))
     app.add_handler(CommandHandler("reklamdurum", set_status))
+    app.add_handler(CommandHandler("reklamyayinci", assign_publisher))
+    app.add_handler(CommandHandler("reklamsonuc", set_results))
     app.add_handler(CallbackQueryHandler(my_orders, pattern=r"^ads:mine$"))
     app.add_handler(CallbackQueryHandler(support, pattern=r"^ads:support$"))
     app.add_handler(CallbackQueryHandler(admin_callbacks, pattern=r"^adm:"))
