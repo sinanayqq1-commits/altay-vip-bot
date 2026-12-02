@@ -25,7 +25,7 @@ ORDER_TYPES = {
 }
 CATEGORIES = ["İşletme", "E-ticaret", "Eğitim", "Teknoloji", "Medya / içerik", "Diğer"]
 RESTRICTED = re.compile(
-    r"\b(bahis|bahisçi|bahis sitesi|casino|kumar|slot|rulet|poker|iddaa|"
+    r"\b(bahis|bahisçi|bahis sitesi|casino|kumar|slot|rulet|poker|iddaa|betting|sportsbook|gambling|online casino|sports bet|"
     r"oran\s*paylaşımı|kupon\s*tahmini|canlı\s*bahis|şans\s*oyunu)\b",
     re.IGNORECASE,
 )
@@ -458,7 +458,6 @@ def main():
     app.add_handler(CommandHandler("yayinciekle", add_publisher))
     app.add_handler(CommandHandler("reklamucret", set_fee))
     app.add_handler(CommandHandler("reklamdurum", set_status))
-    app.add_handler(CallbackQueryHandler(begin_order, pattern=r"^ads:new$"))
     app.add_handler(CallbackQueryHandler(my_orders, pattern=r"^ads:mine$"))
     app.add_handler(CallbackQueryHandler(support, pattern=r"^ads:support$"))
     app.add_handler(CallbackQueryHandler(admin_callbacks, pattern=r"^adm:"))
@@ -476,7 +475,6 @@ def main():
         fallbacks=[CallbackQueryHandler(cancel_order, pattern=r"^ads:cancel$"), CommandHandler("cancel", cancel_order)],
         allow_reentry=True,
     )
-    # Conversation handler is registered before the general start/admin handlers' callback routing.
     app.add_handler(conv)
     log.info("MEDYA E-CAN reklam ajansı botu başlatılıyor.")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
